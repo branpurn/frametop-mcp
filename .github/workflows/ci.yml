@@ -1,0 +1,38 @@
+# Offline MCP 1.0 + 1.1 checks: ruff, pytest, C++ tests, --probe, install-lib, doc links.
+# No headset, no Frametop, no FrameSpace, no secrets.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: system compilers
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ make
+
+      - name: python tools
+        run: python3 -m pip install -q ruff pytest
+        # ruff/pytest are invoked as `python3 -m ...` so PATH is not required.
+
+      - name: MCP Python deps
+        run: python3 -m pip install -q --no-deps --only-binary=:all: --require-hashes -r requirements-mcp.txt
+
+      - name: verify
+        run: ./scripts/verify.sh

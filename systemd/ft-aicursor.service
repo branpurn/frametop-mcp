@@ -1,0 +1,17 @@
+# Template: the installer replaces @REPO@ with this checkout's path.
+# Installed as frametop-aicursor.service.
+[Unit]
+Description=Frametop MCP: floating AI cursor
+Documentation=file://@REPO@/README.md
+PartOf=frametop-mcp.service
+
+[Service]
+# Joins SteamVR only when a client is shown, and doesn't start it or keep it
+# running. It never owns the 3D mouse. Needs an installed Frametop SteamVR session.
+# Idle fade: --idle-timeout / FT_AICURSOR_IDLE_S (seconds; 0 disables; default 30).
+ExecStartPre=-/usr/bin/pkill -x ft-aicursor
+ExecStart=@REPO@/build/ft-aicursor
+ExecStopPost=-/usr/bin/pkill -x ft-aicursor
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
