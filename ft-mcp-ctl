@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""ft-mcp-ctl: revoke | allow | status. Never prints a token."""
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+sys.path.insert(0, str(root))
+
+from conf import ftipc  # noqa: E402
+from frametop_mcp.config import kill_path  # noqa: E402
+from frametop_mcp.permissions import KillSwitch  # noqa: E402
+from frametop_mcp.protocol import SOCK, encode_kill, encode_status, encode_unkill, parse_reply  # noqa: E402
+
+
+def main(argv=None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args or args[0] in ("-h", "--help") or args[0] not in ("revoke", "allow", "status"):
+        print("usage: ft-mcp-ctl revoke|allow|status", file=sys.stderr)
+        return 2
+    action = args[0]
+    kill = KillSwitch(kill_path())
+    client = ftipc.Client(timeout=0.5)
+    try:
+        if action == "revoke":
+            kill.revoke()
+            client.send(SOCK, encode_kill())
+            print("revoked")
+            return 0
+        if action == "allow":
+            kill.allow()
+            client.send(SOCK, encode_unkill())
+            print("allowed")
+            return 0
+        flag = "revoked" if kill.revoked() else "allowed"
+        reply = client.ask(SOCK, encode_status())
+        ok, payload = parse_reply(reply)
+        cursor = "aicursor ok" if ok else f"aicursor {payload}"
+        print(f"{flag}; {cursor}")
+        return 0
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,17 @@
+# Template: the installer replaces @REPO@ with this checkout's path.
+# Installed as frametop-space3d.service. Optional: FrameSpace must be installed
+# separately (https://github.com/Frametop/framespace). ./install.sh install leaves it off.
+[Unit]
+Description=Frametop MCP: FrameSpace 3D bridge
+Documentation=file://@REPO@/README.md
+PartOf=frametop-mcp.service
+
+[Service]
+# Connects to @framespace_app when FrameSpace is installed; otherwise it stays
+# up and answers `status` with available=false. Never starts SteamVR.
+ExecStartPre=-/usr/bin/pkill -x ft-space3d
+ExecStart=@REPO@/build/ft-space3d
+ExecStopPost=-/usr/bin/pkill -x ft-space3d
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5

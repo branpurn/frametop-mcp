@@ -1,0 +1,20 @@
+# Template: the installer replaces @REPO@ with this checkout's path.
+# Installed as frametop-mcp.service. Opt-in: ./install.sh on, not the desktop session.
+[Unit]
+Description=Frametop MCP: AI co-pilot (stdio is for a client; this unit is Streamable HTTP on loopback)
+Documentation=file://@REPO@/README.md
+After=frametop-aicursor.service
+Wants=frametop-aicursor.service
+
+[Service]
+# HTTP on 127.0.0.1 only; the token is never printed.
+# A client that speaks stdio should run ./ft-mcp itself, not this unit.
+ExecStartPre=-/usr/bin/pkill -f '@REPO@/.venv/bin/python @REPO@/ft-mcp'
+ExecStart=@REPO@/.venv/bin/python @REPO@/ft-mcp --http 127.0.0.1:8765/mcp --init-token
+ExecStopPost=-/usr/bin/pkill -f '@REPO@/.venv/bin/python @REPO@/ft-mcp'
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+
+[Install]
+WantedBy=default.target
